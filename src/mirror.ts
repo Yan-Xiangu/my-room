@@ -2,6 +2,7 @@ import * as T from 'three'
 import { MeshBasicNodeMaterial, RenderTarget, type WebGPURenderer } from 'three/webgpu'
 import { clamp, float, max, mix, mx_noise_float, smoothstep, texture, uv, vec2, vec3, vec4 } from 'three/tsl'
 import { mirror } from './layout'
+import { compileLater } from './startup'
 import { wash } from './state'
 
 const { x, y, z, w, h } = mirror
@@ -60,6 +61,7 @@ export function looking(renderer: WebGPURenderer, scene: T.Scene, camera: T.Pers
   let size = 0
   return {
     mesh: plane,
+    prepare: (group: T.Object3D) => compileLater(false, renderer, group, scene, behind, rt, null),
     tune(pixels: number) {
       if (pixels === size) return
       size = pixels

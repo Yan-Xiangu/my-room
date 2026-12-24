@@ -342,19 +342,27 @@ async function boot() {
   walk.update(0)
   camera.updateMatrixWorld()
   await yieldPage()
-  show.warm(true)
-  water.warm(true)
-  own.warm(true)
-  shower.warm()
-  const slow = setTimeout(() => progress(80, '显卡还在准备画面。如果超过一分钟没有动静，请刷新页面'), 20000)
-  await Promise.all([within(8, '投影贴图', spanning('投影贴图', project)), within(60, '编译着色器', spanning('编译着色器', () => renderer.compileAsync(scene, camera)))])
-  clearTimeout(slow)
+  // 初めての人は、数百のシェーダーをここで変換することになる。入口では今いる部屋の分だけを、実際に描く時と同じ描画先で用意する
+  const first = [home, city, her.group, sky]
+  let made = 0
+  const count = <R,>(job: Promise<R>) => job.then(v => {
+    progress(72 + Math.round(18 * ++made / first.length), made > 1 ? '第一次打开要多准备一会儿，之后会快很多' : '擦亮窗户')
+    return v
+  })
+  await Promise.all([within(8, '投影贴图', spanning('投影贴图', project)), within(90, '编译着色器', spanning('编译着色器', () => Promise.all(first.map(g => count(film.prepare(g, true))))))])
+  // 部屋の写り込みは少しだけ待つ。間に合わなければ、入った後に裏で仕上げる
+  let glossy = false
+  const gloss = Promise.all([home, city, her.group].map(g => mirror.prepare(g, true))).then(() => { glossy = true })
+  await Promise.race([gloss, new Promise(done => setTimeout(done, 3000))])
+  // 一番早く開けられる扉の先は、残りの写り込みより先に用意する
+  if (!glossy) void film.prepare(hall, true)
   progress(90, '马上就好')
   await yieldPage()
-  span('反射探针', () => {
-    mirror.start(['room', 'city', 'hall', 'bath'])
+  span('反射探针', () => between(renderer, () => {
+    mirror.start(glossy ? ['room', 'city'] : ['city'])
     mirror.finish()
-  })
+  }))
+  if (!glossy) void gloss.then(() => mirror.start(['room']))
   lamps.refresh()
   lamps.refreshUnit('bath')
   lamps.refreshHall()
@@ -378,6 +386,8 @@ async function boot() {
     capture()
   })
   // 恐怖モード。選んだ時に初めて支度をし、始めたら読み込み直すまで戻らない
+  let near = () => {}
+  const ready = new Promise<void>(done => near = done), settled = () => within(90, '走廊和浴室', ready)
   const dusk = (mode: 'night' | 'days' = 'night') => {
     if (started || night) return
     const house: House = {
@@ -389,7 +399,7 @@ async function boot() {
         lightMaterials(group, kind, rig)
         group.traverse(o => o.layers.enable(layer))
       },
-      relay: () => relay(4), sit, stand, capture, begin, climb, say,
+      relay: () => relay(4), sit, stand, capture, begin, climb, say, settled,
     }
     night = mode === 'night' ? nightfall(house) : days(house)
     if (debug) Object.assign((window as any).app, { night })
@@ -460,7 +470,6 @@ async function boot() {
 
   const prompt = $('prompt')
   let prev = performance.now(), elapsed = 0, recapture = false, beat = 0, step = 0, busy = false, shown = '', focus = ''
-  let warming = true
   const relit = new Set<UnitName>()
   const bright = { value: 1.2 }
   function frame(now: number) {
@@ -536,7 +545,7 @@ async function boot() {
     camera.position.y += lift.sway
     night?.look(dt)
     // 扉が閉まっている間は向こう側を描かない
-    const through = warming || live.entry.value > 0, ajar = warming || live.privy.value > 0
+    const through = live.entry.value > 0, ajar = live.privy.value > 0
     // 屋上では屋上と街、それに下を覗いたときの自分の建物の外壁 (home) だけを描く
     const aloft = walk.aloft
     const place: Place = aloft ? 'roof' : where(camera.position.x, camera.position.z), inner = place === 'atelier' || place === 'washitsu' || place === 'darkroom' ? place : null
@@ -548,7 +557,7 @@ async function boot() {
     for (const name of neighbours) rooms[name].visible = place === name || hall.visible && upstairs && live[gates[name]].value > 0
     show.group.visible = shower.group.visible = home.visible
     const around = her.place
-    her.group.visible = warming || !her.hidden && (around === 'roof' ? top.visible : around === 'hall' ? hall.visible && upstairs : (around === 'bath' ? bath : home).visible)
+    her.group.visible = !her.hidden && (around === 'roof' ? top.visible : around === 'hall' ? hall.visible && upstairs : (around === 'bath' ? bath : home).visible)
     for (const [name, g] of Object.entries(her.outfits)) g.visible = name === around
     night?.update(dt, p => (p === 'room' ? home : p === 'hall' ? hall : p === 'roof' ? top : flats[p]).visible)
     chat.update(dt, camera, started, place, !!walk.seat?.locked)
@@ -613,12 +622,7 @@ async function boot() {
         pc.show(true)
       }
     }
-    if (warming) {
-      shower.warm()
-      water.warm(true)
-      own.warm(true)
-    }
-    if (warming || bath.visible && glance.seen) {
+    if (bath.visible && glance.seen) {
       const veiled = shower.group.visible
       shower.group.visible = false
       glance.draw()
@@ -631,17 +635,13 @@ async function boot() {
     if (started) view.watch(raw)
   }
   for (let i = 0; i < 3; i++) {
-    frame(performance.now())
+    between(renderer, () => frame(performance.now()))
     await new Promise(requestAnimationFrame)
   }
   // 初回はシェーダーの変換が裏で続くので、描き終わるまで待つ
-  const patience = setTimeout(() => progress(95, '第一次打开要准备画面，大约半分钟'), 1200)
+  const patience = setTimeout(() => progress(95, '第一次打开要多准备一会儿，之后会快很多'), 1200)
   await spanning('首帧/等显卡', () => (renderer.backend as any).device.queue.onSubmittedWorkDone())
   clearTimeout(patience)
-  warming = false
-  show.warm(false)
-  water.warm(false)
-  own.warm(false)
   prev = performance.now()
   void renderer.setAnimationLoop((now: number) => between(renderer, () => frame(now)))
   progress(100, '')
@@ -661,13 +661,29 @@ async function boot() {
   // 隣の部屋は、入口の画面を眺めている間に準備しておく
   let prepared = false
   void (async () => {
+    // 今いる部屋の外と、普段は隠れている物。描く時と違う組み合わせを残さないよう、写り込みと鏡の分も済ませる
+    const reveal = () => {
+      for (const it of [show, water, own]) it.warm(true)
+      shower.warm()
+      return () => { for (const it of [show, water, own]) it.warm(false) }
+    }
+    try {
+      for (const g of [hall, bath, home, show.group, shower.group, water.group]) await film.prepare(g, false, reveal)
+      performance.mark('走廊和浴室准备完成')
+      for (const [name, group] of [['hall', hall], ['bath', bath]] as const) {
+        await mirror.prepare(group)
+        mirror.start([name])
+      }
+      for (const g of [bath, home, her.outfits.bath!]) await glance.prepare(g)
+      for (const name of ['hall', 'bath', 'roof'] as const) await film.prepare(her.outfits[name]!)
+    } finally {
+      near()
+    }
     for (const name of neighbours) {
       await film.prepare(rooms[name])
       await mirror.prepare(rooms[name])
       mirror.start([name])
     }
-    // 廊下と浴室の明かりで見る姿も、歩き出す前に用意する
-    for (const name of ['hall', 'bath', 'roof'] as const) await film.prepare(her.outfits[name]!)
     prepared = true
     performance.mark('后台准备完成')
   })()

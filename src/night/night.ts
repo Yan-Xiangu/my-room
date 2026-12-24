@@ -44,6 +44,8 @@ export type House = {
   groups: Record<'home' | 'hall', T.Group> & Record<UnitName, T.Group>
   // 電気の強さが変わった時に、間接光と影を引き直す
   relight(): void
+  // 廊下や浴室の支度が済んだ時
+  settled(): Promise<void>
   say(text: string): void
   relay(): void, begin(): void, climb(dir: number): void
   dress(group: T.Group, kind: 'room' | 'hall' | UnitName): void
@@ -248,6 +250,7 @@ export function nightfall(h: House) {
     await film.prepare(lab.you, true)
     await film.prepare(wet.group, true)
     lab.you.visible = wet.group.visible = false
+    await h.settled()
     // 監視画面の描き方を先に一度通しておく。初めて映る時に止まらないように
     await lab.shoot(feedEye, feedAim, 66, () => {
       const parts = [h.groups.home, h.groups.hall, h.holder, it.group], was = parts.map(g => g.visible)

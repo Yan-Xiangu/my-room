@@ -38,7 +38,7 @@ async function work() {
   working = false
 }
 
-async function compile(renderer: WebGPURenderer, group: T.Object3D, scene: T.Scene, camera: T.Camera, target: T.RenderTarget, mrt: any) {
+async function compile(renderer: WebGPURenderer, group: T.Object3D, scene: T.Scene, camera: T.Camera, target: T.RenderTarget, mrt: any, dress?: () => () => void) {
   const shown = group.visible, culled: T.Object3D[] = []
   group.traverse(o => {
     if (!(o instanceof T.Mesh) || !o.frustumCulled) return
@@ -46,9 +46,12 @@ async function compile(renderer: WebGPURenderer, group: T.Object3D, scene: T.Sce
     culled.push(o)
   })
   group.visible = true
+  // 普段は隠れている物も、拾い上げる間だけ出しておく
+  const undress = dress?.()
   aim = { target, mrt }
   point(renderer, aim)
   const job = renderer.compileAsync(group, camera, scene)
+  undress?.()
   group.visible = shown
   culled.forEach(o => o.frustumCulled = true)
   await job

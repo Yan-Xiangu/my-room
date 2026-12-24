@@ -117,6 +117,7 @@ export function days(h: House) {
     await film.prepare(k.lab.you, true)
     await film.prepare(wet.group, true)
     k.lab.you.visible = wet.group.visible = false
+    await h.settled()
   })()
 
   // 昼から夜へ。暗転の間に、部屋を夜の支度に替える

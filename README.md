@@ -2,7 +2,7 @@
 
 在浏览器里走进东京的一间公寓。白天，这里有晒进来的太阳、床上看书的妹妹和走廊尽头的邻居；到了晚上，有人敲门，声音和她一模一样。
 
-**[▶ 在线试玩](https://yan-xiangu.github.io/my-room/)**，不用安装。请用电脑上最新版的 Chrome 或 Edge 打开，首次要下载约 35 MB，建议戴耳机。
+**[▶ 在线试玩](https://yan-xiangu.github.io/my-room/)**，不用安装。请用电脑上最新版的 Chrome 或 Edge 打开，第一次要下载约 35 MB，再准备半分钟左右的画面，之后会快很多。建议戴耳机。
 
 [![下午的房间](docs/images/room.jpg)](https://yan-xiangu.github.io/my-room/)
 

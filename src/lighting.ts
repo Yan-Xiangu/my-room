@@ -246,7 +246,7 @@ export function reflections(renderer: WebGPURenderer, scene: T.Scene, sky: T.Mes
       jobs = [...jobs.filter(([k]) => !kinds.includes(k)), ...kinds.flatMap(k => Array.from({ length: 6 }, (_, i) => [k, i] as [Kind, number]))]
     },
     step,
-    prepare: (group: T.Object3D) => compileLater(false, renderer, group, scene, camera.children[0] as T.Camera, cube, null),
+    prepare: (group: T.Object3D, urgent = false) => compileLater(urgent, renderer, group, scene, camera.children[0] as T.Camera, cube, null),
     finish() { while (step()); },
   }
 }

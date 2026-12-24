@@ -168,7 +168,7 @@ export function optics(renderer: WebGPURenderer, scene: T.Scene, camera: T.Persp
       occlusion.samples.value = detail.occlusion
       steps.value = detail.shafts
     },
-    prepare: (group: T.Object3D, urgent = false) => compileLater(urgent, renderer, group, scene, camera, view.renderTarget, view.getMRT()),
+    prepare: (group: T.Object3D, urgent = false, dress?: () => () => void) => compileLater(urgent, renderer, group, scene, camera, view.renderTarget, view.getMRT(), dress),
     draw(seconds: number) {
       time.value = seconds
       camera.updateMatrixWorld()
