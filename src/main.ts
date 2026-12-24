@@ -25,6 +25,7 @@ import { neighbours } from './hall'
 import { again, days, type Days } from './days/days'
 import { nightfall, type House, type Night } from './night/night'
 import { liftControl, storey } from './lift'
+import { counted } from './download'
 import { residents } from './neighbours'
 import { optics } from './optics'
 import { loadPainter, painter } from './painter'
@@ -48,10 +49,13 @@ const progress = (value: number, text: string) => {
   $('bar').style.width = value + '%'
   $('status').textContent = text
 }
-const unsupported = '这个页面需要 WebGPU，请用最新版 Chrome 或 Edge 打开。'
+const unsupported = '这个页面需要 WebGPU，请用电脑上最新版的 Chrome 或 Edge 打开。\nThis page needs WebGPU. Please open it in the latest desktop Chrome or Edge.'
+const handheld = '这个游戏要用键盘和鼠标，请在电脑上打开。\nThis game needs a keyboard and mouse. Please open it on a computer.'
 
 async function boot() {
   const canvas = document.querySelector('canvas')!
+  // 携帯では動かせないので、大きな素材を落とす前に断る
+  if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) throw Error(handheld)
   if (!('gpu' in navigator)) throw Error(unsupported)
   const renderer = new WebGPURenderer({ canvas, powerPreference: 'high-performance' })
   await spanning('渲染器初始化', () => renderer.init())
@@ -67,7 +71,9 @@ async function boot() {
   settle()
 
   progress(8, '搬运材料')
-  const [panorama, probes, person, artist] = await spanning('下载/全部', () => Promise.all([spanning('下载/天空', () => readTexture('sunrise')), spanning('下载/光照探针', () => probeField(renderer)), spanning('下载/人物', () => loadReader(params.get('look') ?? look)), spanning('下载/画家', loadPainter), spanning('下载/材质贴图', () => loadSurfaces(readTexture)), spanning('下载/布料', () => loadCloth())]))
+  const mega = (n: number) => (n / 1048576).toFixed(0)
+  const fetching = (loaded: number, total: number) => progress(8 + (total ? Math.min(1, loaded / total) * 17 : 0), `搬运材料 ${mega(loaded)}${total ? ' / ' + mega(total) : ''} MB`)
+  const [panorama, probes, person, artist] = await spanning('下载/全部', () => counted(fetching, () => Promise.all([spanning('下载/天空', () => readTexture('sunrise')), spanning('下载/光照探针', () => probeField(renderer)), spanning('下载/人物', () => loadReader(params.get('look') ?? look)), spanning('下载/画家', loadPainter), spanning('下载/材质贴图', () => loadSurfaces(readTexture)), spanning('下载/布料', () => loadCloth())])))
   const face = monitorScreen()
   progress(26, '布置房间')
   await yieldPage()
