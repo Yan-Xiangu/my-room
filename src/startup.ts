@@ -5,6 +5,15 @@ export function yieldPage() {
   return new Promise<void>(resolve => setTimeout(resolve, 0))
 }
 
+// 支度のどれか一つが返ってこなくても、入口で止まらない。遅れた分は後から届く
+export const within = (seconds: number, name: string, job: Promise<unknown>) => new Promise<void>((done, failed) => {
+  const late = setTimeout(() => {
+    console.warn(`${name}：${seconds} 秒内没有完成，先继续`)
+    done()
+  }, seconds * 1000)
+  job.then(() => done(), failed).finally(() => clearTimeout(late))
+})
+
 let aim: { target: any, mrt: any } | null = null
 const point = (renderer: WebGPURenderer, at: typeof aim) => {
   renderer.setRenderTarget(at?.target ?? null)

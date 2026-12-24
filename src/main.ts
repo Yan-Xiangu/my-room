@@ -34,7 +34,7 @@ import { heaven, skyDome } from './sky'
 import { picture } from './quality'
 import { soundscape } from './sound'
 import { daily } from './daily'
-import { between, yieldPage } from './startup'
+import { between, within, yieldPage } from './startup'
 import { studio } from './studio'
 import { advance, away, gates, live, settle, shine, target, torch, wash } from './state'
 import { talk } from './talk'
@@ -346,7 +346,9 @@ async function boot() {
   water.warm(true)
   own.warm(true)
   shower.warm()
-  await Promise.all([spanning('投影贴图', project), spanning('编译着色器', () => renderer.compileAsync(scene, camera))])
+  const slow = setTimeout(() => progress(80, '显卡还在准备画面。如果超过一分钟没有动静，请刷新页面'), 20000)
+  await Promise.all([within(8, '投影贴图', spanning('投影贴图', project)), within(60, '编译着色器', spanning('编译着色器', () => renderer.compileAsync(scene, camera)))])
+  clearTimeout(slow)
   progress(90, '马上就好')
   await yieldPage()
   span('反射探针', () => {

@@ -2,11 +2,13 @@
 
 在浏览器里走进东京的一间公寓。白天，这里有晒进来的太阳、床上看书的妹妹和走廊尽头的邻居；到了晚上，有人敲门，声音和她一模一样。
 
-![下午的房间](docs/images/room.jpg)
+**[▶ 在线试玩](https://yan-xiangu.github.io/my-room/)**，不用安装。请用电脑上最新版的 Chrome 或 Edge 打开，首次要下载约 35 MB，建议戴耳机。
+
+[![下午的房间](docs/images/room.jpg)](https://yan-xiangu.github.io/my-room/)
 
 第一人称 3D 小游戏，用 Three.js 和 WebGPU 写成。家具、天气、音乐和音效都由代码生成。人物说日语，配中文字幕，**语音由 AI 生成**。
 
-## 运行
+## 在本机运行
 
 需要 Node.js 22.12 以上，以及支持 WebGPU 的桌面浏览器（新版 Chrome 或 Edge）。
 
@@ -73,6 +75,8 @@ docs/         文档
 
 - [改成自己的](docs/customize.md)：每样东西在哪个文件里改，以及更多检查命令
 - [结构说明](docs/design.md)：渲染、光照、人物和两个恐怖模式的做法
+
+推送到 `main` 后，GitHub Actions 会自动构建并更新在线试玩版。
 
 ## 授权
 
