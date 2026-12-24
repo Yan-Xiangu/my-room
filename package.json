@@ -1,0 +1,31 @@
+{
+  "name": "my-room",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5327 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview --port 4327 --strictPort",
+    "drape": "node scripts/drape.mjs",
+    "bake": "node scripts/bake.mjs",
+    "shots": "node scripts/shots.mjs",
+    "check": "node scripts/check.mjs",
+    "check:night": "node scripts/night.mjs",
+    "check:days": "node scripts/days.mjs",
+    "profile": "node scripts/profile.mjs"
+  },
+  "dependencies": {
+    "ktx-parse": "1.1.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "playwright-core": "1.65.2",
+    "three-mesh-bvh": "^0.10.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.1"
+  }
+}
